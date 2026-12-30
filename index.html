@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Untuk Humay — 2027</title>
+  <style>
+    :root {
+      --bg-night: #17120f;
+      --bg-dusk: #3a271b;
+      --bg-warm-top: #fff5d6;
+      --bg-warm-bot: #ead3b0;
+      --yellow-soft: #fff6d6;
+      --yellow-warm: #f4c44e;
+      --brown-mid: #6f4e37;
+      --brown-dark: #3b2416;
+      --sage-green: #2e6b4e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      min-height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, var(--bg-dusk), var(--bg-night) 80%);
+      color: var(--yellow-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 1.15s cubic-bezier(0.22, 1, 0.36, 1), color 0.7s ease;
+    }
+
+    body.phase-heart {
+      background: radial-gradient(circle at 50% 35%, #553621, #1c130d 82%);
+    }
+
+    body.phase-warm {
+      background: linear-gradient(180deg, var(--bg-warm-top), var(--bg-warm-bot));
+      color: var(--brown-dark);
+    }
+
+    body.phase-ending {
+      background: radial-gradient(circle at 50% 25%, #342318, #140f0c 85%);
+      color: var(--yellow-soft);
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 620px;
+      min-height: 100dvh;
+      padding: 24px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .scene.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* 1. Petasan */
+    .firecracker-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .firecracker-svg {
+      width: 124px;
+      animation: gentleFloat 2.8s ease-in-out infinite;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .hint-text {
+      font-size: 1rem;
+      color: var(--yellow-soft);
+      opacity: 0.92;
+    }
+
+    /* 2. Tombol Hati */
+    .greeting-title {
+      font-size: clamp(1.85rem, 5vw, 2.4rem);
+      color: var(--yellow-warm);
+      margin-bottom: 10px;
+    }
+
+    .greeting-sub {
+      max-width: 420px;
+      line-height: 1.65;
+      color: var(--yellow-soft);
+      opacity: 0.92;
+      margin-bottom: 26px;
+    }
+
+    .heart-btn {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      border: none;
+      background: #d94b5c;
+      color: #fff;
+      font-size: 2.1rem;
+      cursor: pointer;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+      transition: transform 0.2s ease;
+    }
+
+    .heart-btn:hover { transform: scale(1.07); }
+
+    /* 3. Karakter + Equalizer & Tombol Tanpa Kotak */
+    .character-wrap {
+      width: 100%;
+      max-width: 460px;
+      height: 185px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .character {
+      width: 128px;
+      transform: translateX(-185%);
+      will-change: transform;
+    }
+
+    .audio-overlay {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .audio-overlay.open {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .caption-clean {
+      font-size: 0.98rem;
+      line-height: 1.65;
+      color: var(--brown-dark);
+      max-width: 390px;
+    }
+
+    /* Equalizer murni tanpa kotak */
+    .equalizer-stage {
+      width: 100%;
+      max-width: 340px;
+      height: 76px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 0;
+    }
+
+    .eq-bar {
+      width: 6px;
+      height: calc(10px + var(--eq, 0.12) * 58px);
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--sage-green), var(--brown-mid), var(--yellow-warm));
+      will-change: height;
+    }
+
+    .progress-clean {
+      width: 100%;
+      max-width: 340px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(59, 36, 22, 0.16);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--brown-dark);
+      transition: width 0.12s linear;
+    }
+
+    .controls-clean {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-pill {
+      border: none;
+      background: var(--brown-dark);
+      color: var(--yellow-soft);
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 10px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(59, 36, 22, 0.16);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn-pill:hover { transform: translateY(-2px); opacity: 0.94; }
+
+    .btn-text-link {
+      background: none;
+      border: none;
+      color: var(--brown-mid);
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 8px 14px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .time-clean {
+      font-size: 0.84rem;
+      color: var(--brown-mid);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 4. Ending tanpa kotak */
+    .ending-clean {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ending-clean h2 {
+      font-size: clamp(1.7rem, 4.5vw, 2.1rem);
+      color: var(--yellow-warm);
+    }
+
+    .ending-clean p {
+      font-size: 0.98rem;
+      line-height: 1.65;
+      color: var(--yellow-soft);
+      opacity: 0.92;
+      max-width: 360px;
+    }
+
+    .en-clean {
+      font-size: 0.86rem;
+      color: var(--yellow-soft);
+      opacity: 0.78;
+      font-style: italic;
+    }
+
+    .links-clean {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 320px;
+      margin-top: 6px;
+    }
+
+    .action-pill {
+      text-decoration: none;
+      padding: 13px 22px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .action-pill:hover { transform: translateY(-2px); opacity: 0.94; }
+
+    .pill-medium {
+      background: var(--yellow-warm);
+      color: var(--brown-dark);
+    }
+
+    .pill-wa {
+      background: var(--sage-green);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+
+  <main class="stage">
+    <!-- 1. Petasan -->
+    <section class="scene active" id="scene1">
+      <button class="firecracker-btn" id="firecrackerBtn" type="button">
+        <svg class="firecracker-svg" viewBox="0 0 140 160" fill="none">
+          <path d="M70 38 C70 20, 88 18, 92 10" stroke="#e6d5b8" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="92" cy="10" r="5" fill="#f4c44e"/>
+          <rect x="44" y="38" width="52" height="92" rx="12" fill="#d94848"/>
+          <rect x="44" y="54" width="52" height="12" fill="#f4c44e"/>
+          <rect x="44" y="102" width="52" height="12" fill="#f4c44e"/>
+          <rect x="38" y="130" width="64" height="10" rx="5" fill="#6f4e37"/>
+        </svg>
+        <span class="hint-text">UMAYYYY KLICK NANTI DIAA NYALA</span>
+      </button>
+    </section>
+
+    <!-- 2. Tombol Hati -->
+    <section class="scene" id="scene2">
+      <h1 class="greeting-title">EH, HI CANTIK.</h1>
+      <p class="greeting-sub">
+        Selamat Tahun Baru 2027. Sentuh tombol hati ini untuk mendengarkan rekaman suara dari Farel.
+      </p>
+      <button class="heart-btn" id="heartBtn" type="button" aria-label="Buka pesan">❤</button>
+    </section>
+
+    <!-- 3. Pria Berkacamata + Equalizer & Tombol Tanpa Kotak -->
+    <section class="scene" id="scene3">
+      <div class="character-wrap">
+        <svg class="character" id="character" viewBox="0 0 120 196">
+          <g id="legL"><rect x="40" y="126" width="17" height="54" rx="7" fill="#e6d5b8"/><rect x="37" y="174" width="23" height="10" rx="5" fill="#432818"/></g>
+          <g id="legR"><rect x="63" y="126" width="17" height="54" rx="7" fill="#e6d5b8"/><rect x="60" y="174" width="23" height="10" rx="5" fill="#432818"/></g>
+          <rect x="34" y="66" width="52" height="64" rx="14" fill="#2e6b4e"/>
+          <g id="armL"><rect x="20" y="70" width="15" height="42" rx="7" fill="#1d4733"/></g>
+          <g id="armR"><rect x="85" y="70" width="15" height="42" rx="7" fill="#1d4733"/><circle cx="92" cy="114" r="6.5" fill="#f1c6a8"/></g>
+          <circle cx="60" cy="39" r="23" fill="#f1c6a8"/>
+          <path d="M37 37 C37 16, 83 16, 83 37 C75 28, 45 28, 37 37Z" fill="#2b1f18"/>
+          <rect x="42" y="33" width="15" height="11" rx="3" stroke="#2b1f18" stroke-width="2.4" fill="rgba(255,255,255,0.22)"/>
+          <rect x="63" y="33" width="15" height="11" rx="3" stroke="#2b1f18" stroke-width="2.4" fill="rgba(255,255,255,0.22)"/>
+          <line x1="57" y1="38" x2="63" y2="38" stroke="#2b1f18" stroke-width="2.4"/>
+          <path d="M53 51 Q60 56 67 51" stroke="#6f4e37" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+
+      <div class="audio-overlay" id="audioOverlay">
+        <p class="caption-clean">
+          Hai Humairah Althafunnisa Laksamana... sorry yaa kalau buat web annoying gini. Farel cuma pengen bikin sesuatu yang spesial buat kamu di awal tahun 2027 ini. Semoga kamu suka dan bisa dengerin semuanya sampai habis yaa.
+        </p>
+
+        <div class="equalizer-stage" id="equalizerStage" aria-hidden="true"></div>
+
+        <audio id="voiceAudio" preload="auto">
+          <source src="umay.mp3" type="audio/mpeg" />
+        </audio>
+
+        <div class="progress-clean" id="progressBar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="controls-clean">
+          <button class="btn-pill" id="playPauseBtn" type="button">Jeda</button>
+          <span class="time-clean" id="timeText">0:00 / 7:54</span>
+          <button class="btn-text-link" id="toEndingBtn" type="button">Lanjut ke akhir</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Ending tanpa kotak -->
+    <section class="scene" id="scene4">
+      <div class="ending-clean">
+        <h2>Untuk Umay</h2>
+        <p>
+          Kalau kamu pengen membaca tulisan Farel di Medium atau mengirim balasan singkat, pilih di bawah ini.
+        </p>
+        <div class="links-clean">
+          <a class="action-pill pill-medium" href="https://medium.com/@farelrahka/kalau-kamu-udah-sembuh-emang-aku-bakal-menang-ya-10be7855f45e" target="_blank" rel="noopener noreferrer">
+            Read on Medium
+          </a>
+          <span class="en-clean">"If you're done reading and listening, I'd love to hear from you."</span>
+          <a class="action-pill pill-wa" href="https://wa.me/6282294933632?text=Hi%20Farel%2C%20Makasih%20Ya%20Humairah%20Suka%20Webnya%20Selamat%20Tahun%20Baru%202027🫶🫶🫶" target="_blank" rel="noopener noreferrer">
+            Send a Message to Farel
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Buat 21 bar equalizer murni
+    const eqStage = document.getElementById("equalizerStage");
+    const eqBars = [];
+    for (let i = 0; i < 21; i++) {
+      const bar = document.createElement("span");
+      bar.className = "eq-bar";
+      eqStage.appendChild(bar);
+      eqBars.push(bar);
+    }
+
+    const canvas = document.getElementById("fxCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    /* SFX */
+    let sfxCtx = null;
+    function getSfxCtx() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!sfxCtx) sfxCtx = new AC();
+      if (sfxCtx.state === "suspended") sfxCtx.resume().catch(() => {});
+      return sfxCtx;
+    }
+
+    function playFireworkSfx() {
+      const ac = getSfxCtx();
+      const t = ac.currentTime;
+      const len = ac.sampleRate * 0.45;
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.12));
+
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      const filter = ac.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1400, t);
+      filter.frequency.exponentialRampToValueAtTime(180, t + 0.4);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.35, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      src.connect(filter).connect(g).connect(ac.destination);
+      src.start(t);
+    }
+
+    function playHeartbeatSfx() {
+      const ac = getSfxCtx();
+      [0, 0.18, 0.65, 0.83].forEach((offset, i) => {
+        const t = ac.currentTime + offset;
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(i % 2 === 0 ? 72 : 58, t);
+        osc.frequency.exponentialRampToValueAtTime(34, t + 0.14);
+        g.gain.setValueAtTime(0.45, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+        osc.connect(g).connect(ac.destination);
+        osc.start(t);
+        osc.stop(t + 0.19);
+      });
+    }
+
+    /* Scene & FX */
+    const scenes = [
+      document.getElementById("scene1"),
+      document.getElementById("scene2"),
+      document.getElementById("scene3"),
+      document.getElementById("scene4")
+    ];
+
+    function setScene(index, themeClass) {
+      scenes.forEach((s, i) => s.classList.toggle("active", i === index));
+      document.body.classList.remove("phase-heart", "phase-warm", "phase-ending");
+      if (themeClass) document.body.classList.add(themeClass);
+    }
+
+    const particles = [];
+    const tulips = [];
+    let stars = [];
+    let showStars = false;
+
+    function spawnFirework(x, y) {
+      const colors = ["#f4c44e", "#ff7f8f", "#fff6d6", "#7be495"];
+      for (let i = 0; i < 44; i++) {
+        const a = (Math.PI * 2 * i) / 44;
+        const sp = 1.8 + Math.random() * 4.2;
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color: colors[i % colors.length] });
+      }
+    }
+
+    function spawnStackedTulips() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const now = performance.now();
+      tulips.length = 0;
+      const layers = [
+        { ratios: [0.06, 0.18, 0.3, 0.7, 0.82, 0.94], minH: 120, maxH: 150, color: "#e39b56", delay: 0 },
+        { ratios: [0.11, 0.24, 0.88, 0.76], minH: 78, maxH: 108, color: "#f4c44e", delay: 240 }
+      ];
+      layers.forEach((l, li) => {
+        l.ratios.forEach((r, i) => {
+          tulips.push({
+            x: w * r,
+            baseY: h - 8,
+            height: l.minH + Math.random() * (l.maxH - l.minH),
+            color: l.color,
+            delay: l.delay + i * 90,
+            start: now,
+            sway: (li + 1) * 1.4 + i
+          });
+        });
+      });
+    }
+
+    function initStars() {
+      stars = Array.from({ length: 42 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 1.4 + Math.random() * 2.2,
+        speed: 0.24 + Math.random() * 0.35,
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    document.getElementById("firecrackerBtn").addEventListener("click", () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      playFireworkSfx();
+      spawnFirework(w * 0.5, h * 0.35);
+      setTimeout(() => { playFireworkSfx(); spawnFirework(w * 0.28, h * 0.3); }, 260);
+      setTimeout(() => { playFireworkSfx(); spawnFirework(w * 0.72, h * 0.32); }, 520);
+      setTimeout(() => setScene(1, "phase-heart"), 1050);
+    });
+
+    const character = document.getElementById("character");
+    const legL = document.getElementById("legL");
+    const legR = document.getElementById("legR");
+    const armR = document.getElementById("armR");
+    const audioOverlay = document.getElementById("audioOverlay");
+    const voiceAudio = document.getElementById("voiceAudio");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const timeText = document.getElementById("timeText");
+    const progressBar = document.getElementById("progressBar");
+    const progressFill = document.getElementById("progressFill");
+
+    let charMode = "idle";
+    let charStart = 0;
+
+    function formatTime(sec) {
+      if (!isFinite(sec)) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    async function playVoice() {
+      try {
+        await voiceAudio.play();
+        playPauseBtn.textContent = "Jeda";
+      } catch (_) {
+        playPauseBtn.textContent = "Putar";
+      }
+    }
+
+    voiceAudio.addEventListener("error", () => {
+      playPauseBtn.textContent = "Putar";
+    });
+
+    document.getElementById("heartBtn").addEventListener("click", () => {
+      playHeartbeatSfx();
+      setTimeout(() => {
+        setScene(2, "phase-warm");
+        spawnStackedTulips();
+        charMode = "walk";
+        charStart = performance.now();
+      }, 550);
+
+      setTimeout(() => {
+        charMode = "stand";
+        audioOverlay.classList.add("open");
+        playVoice();
+      }, 2150);
+    });
+
+    playPauseBtn.addEventListener("click", async () => {
+      if (voiceAudio.paused) await playVoice();
+      else {
+        voiceAudio.pause();
+        playPauseBtn.textContent = "Putar";
+      }
+    });
+
+    progressBar.addEventListener("click", (e) => {
+      const rect = progressBar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const total = isFinite(voiceAudio.duration) && voiceAudio.duration > 0 ? voiceAudio.duration : 474;
+      voiceAudio.currentTime = ratio * total;
+    });
+
+    voiceAudio.addEventListener("timeupdate", () => {
+      const total = isFinite(voiceAudio.duration) && voiceAudio.duration > 0 ? voiceAudio.duration : 474;
+      timeText.textContent = `${formatTime(voiceAudio.currentTime)} / ${formatTime(total)}`;
+      progressFill.style.width = `${Math.min(100, (voiceAudio.currentTime / total) * 100)}%`;
+    });
+
+    let endingStarted = false;
+    function finishToEnding() {
+      if (endingStarted) return;
+      endingStarted = true;
+      audioOverlay.classList.remove("open");
+      charMode = "wave";
+      charStart = performance.now();
+      setTimeout(() => {
+        initStars();
+        showStars = true;
+        setScene(3, "phase-ending");
+      }, 1350);
+    }
+
+    voiceAudio.addEventListener("ended", finishToEnding);
+    document.getElementById("toEndingBtn").addEventListener("click", () => {
+      voiceAudio.pause();
+      finishToEnding();
+    });
+
+    function frame(now) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // Karakter
+      const t = Math.min(1, (now - charStart) / 1350);
+      let x = -185, leg = 0, arm = 0;
+      if (charMode === "walk") {
+        x = -185 + 185 * (1 - Math.pow(1 - t, 3));
+        leg = Math.sin(now * 0.014) * 14;
+      } else if (charMode === "stand") {
+        x = 0;
+      } else if (charMode === "wave") {
+        x = 0;
+        arm = -46 + Math.sin(now * 0.022) * 24;
+      }
+      character.style.transform = `translate3d(${x}%, 0, 0)`;
+      legL.setAttribute("transform", `rotate(${leg} 48 126)`);
+      legR.setAttribute("transform", `rotate(${-leg} 72 126)`);
+      armR.setAttribute("transform", `rotate(${arm} 92 74)`);
+
+      // Kembang api
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life -= 0.018;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Tulip bertumpuk di kiri-kanan bawah
+      if (!showStars) {
+        tulips.forEach(tl => {
+          const p = Math.min(1, Math.max(0, (now - tl.start - tl.delay) / 950));
+          if (p <= 0) return;
+          const stemH = tl.height * (1 - Math.pow(1 - p, 3));
+          const swayX = Math.sin(now * 0.002 + tl.sway) * 3;
+          ctx.save();
+          ctx.strokeStyle = "#2e6b4e";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(tl.x, tl.baseY);
+          ctx.lineTo(tl.x + swayX, tl.baseY - stemH);
+          ctx.stroke();
+          if (p > 0.48) {
+            ctx.fillStyle = tl.color;
+            ctx.beginPath();
+            ctx.ellipse(tl.x + swayX, tl.baseY - stemH - 7, 9, 13, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+      }
+
+      // Bintang ending
+      if (showStars) {
+        stars.forEach(s => {
+          s.y -= s.speed;
+          if (s.y < -10) s.y = h + 10;
+          ctx.globalAlpha = 0.45 + 0.5 * Math.sin(now * 0.003 + s.phase);
+          ctx.fillStyle = "#f4c44e";
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      // Equalizer gelombang simetris halus saat umay.mp3 diputar
+      const playing = !voiceAudio.paused && !voiceAudio.ended;
+      const mid = (eqBars.length - 1) / 2;
+      eqBars.forEach((bar, i) => {
+        const dist = Math.abs(i - mid) / mid;
+        const envelope = 1 - dist * 0.65;
+        const wave = 0.5 + 0.5 * Math.sin(now * 0.0075 - i * 0.42);
+        const val = playing ? (0.18 + 0.82 * envelope * wave) : (0.1 + 0.06 * envelope);
+        bar.style.setProperty("--eq", val.toFixed(3));
+      });
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
